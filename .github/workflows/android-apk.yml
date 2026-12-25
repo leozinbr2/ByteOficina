@@ -1,43 +1,74 @@
-name: Gerar APK
+
+name: Build ByteOficina Android APK
+
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master]
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  build-apk:
+    name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - uses: actions/setup-java@v4
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
-      - run: npm install
-      - run: npx cap add android
-      - name: Icone do app
-        run: |
-          for d in android/app/src/main/res/mipmap-*; do
-            if [ -f "$d/ic_launcher.png" ]; then cp icone.png "$d/ic_launcher.png"; cp icone.png "$d/ic_launcher_round.png"; fi
-          done
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-      - run: npx cap sync android
-      - name: Versao 3.0
-        run: sed -i 's/versionCode 1$/versionCode 3/; s/versionName "1.0"/versionName "3.0"/' android/app/build.gradle
-      - name: Tema escuro e assinatura fixa
-        run: |
-          for f in android/app/src/main/res/drawable*/splash.png; do cp splash.png "$f"; done
-          S=android/app/src/main/res/values/styles.xml
-          sed -i 's|<item name="android:background">@drawable/splash</item>|&<item name="windowSplashScreenBackground">#0E1014</item>|' $S
-          sed -i 's|<style name="AppTheme.NoActionBar" [^>]*>|&<item name="android:statusBarColor">#0E1014</item><item name="android:navigationBarColor">#0E1014</item>|' $S
-          if [ -f chave.keystore ]; then
-            echo "android { signingConfigs { debug { storeFile rootProject.file('../chave.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } } }" >> android/app/build.gradle
-          fi
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk meu-dinheiro-3.0.apk
-      - uses: actions/upload-artifact@v4
+          java-version: '21'
+
+      # IMPORTANTE: nao adicionar packages: tools
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          name: meu-dinheiro-apk
-          path: meu-dinheiro-3.0.apk
+          accept-android-sdk-licenses: true
+
+      - name: Instalar componentes Android
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Criar projeto Android
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Sincronizar aplicativo
+        run: npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verificar APK
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ByteOficina-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
