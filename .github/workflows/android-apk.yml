@@ -45,11 +45,6 @@ jobs:
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 
-      - name: Verificar Three.js
-        run: |
-          node -e "console.log('Three.js:', require('three/package.json').version)" || true
-          test -f scripts/prepare-web.js
-
       - name: Preparar arquivos web
         run: npm run prepare:web
 
@@ -59,8 +54,13 @@ jobs:
       - name: Criar projeto Android
         run: npx cap add android
 
-      - name: Gerar recursos Android
-        run: npx @capacitor/assets generate --android
+      - name: Preparar e gerar recursos Android
+        run: |
+          mkdir -p assets
+          cp resources/icon.png assets/icon.png
+          cp resources/icon-only.png assets/icon-only.png
+          cp resources/splash.png assets/splash.png
+          npx @capacitor/assets generate --android
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
@@ -72,13 +72,20 @@ jobs:
           import re
 
           p = Path('android/app/src/main/res/values/strings.xml')
+
           if p.exists():
               s = p.read_text()
-              s = re.sub(
-                  r'<string name="app_name">.*?</string>',
-                  '<string name="app_name">ByteOficina 4.0</string>',
-                  s
-              )
+              pattern = r'<string name="app_name">.*?</string>'
+              replacement = '<string name="app_name">ByteOficina 4.0</string>'
+
+              if re.search(pattern, s):
+                  s = re.sub(pattern, replacement, s)
+              else:
+                  s = s.replace(
+                      '</resources>',
+                      '    ' + replacement + '\n</resources>'
+                  )
+
               p.write_text(s)
           PY
 
