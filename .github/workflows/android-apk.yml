@@ -1,5 +1,5 @@
 
-name: ByteOficina 2.1 - Android APK
+name: ByteOficina 3.0 - Android APK
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build ByteOficina 2.1
+    name: Build ByteOficina 3.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -66,7 +66,7 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Definir nome do aplicativo
+      - name: Definir nome e versão
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -75,9 +75,9 @@ jobs:
           if p.exists():
               s=p.read_text()
               if re.search(r'<string name="app_name">.*?</string>',s):
-                  s=re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">ByteOficina 2.1</string>', s)
+                  s=re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">ByteOficina 3.0</string>', s)
               else:
-                  s=s.replace('</resources>', '    <string name="app_name">ByteOficina 2.1</string>\n</resources>')
+                  s=s.replace('</resources>', '    <string name="app_name">ByteOficina 3.0</string>\n</resources>')
               p.write_text(s)
           PY
 
@@ -90,20 +90,20 @@ jobs:
       - name: Preparar APK
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk ByteOficina-2.1.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ByteOficina-3.0.apk
 
       - name: Publicar pacote ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: ByteOficina-2.1.1-Update-ZIP
-          path: ByteOficina-2.1.1-Update.zip
+          name: ByteOficina-3.0.1-Update-ZIP
+          path: ByteOficina-3.0.1-Update.zip
           if-no-files-found: error
           retention-days: 30
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: ByteOficina-2.1-Android
-          path: ByteOficina-2.1.apk
+          name: ByteOficina-3.0-Android
+          path: ByteOficina-3.0.apk
           if-no-files-found: error
           retention-days: 30
