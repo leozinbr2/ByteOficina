@@ -11,8 +11,10 @@ permissions:
 
 jobs:
   build-apk:
+    name: Compilar ByteOficina 4.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
       - name: Baixar código
         uses: actions/checkout@v4
@@ -21,7 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          # Sem package-lock.json: não habilitar cache npm.
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -36,10 +37,18 @@ jobs:
           accept-android-sdk-licenses: true
 
       - name: Instalar plataforma Android
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
+
+      - name: Verificar Three.js
+        run: |
+          node -e "console.log('Three.js:', require('three/package.json').version)" || true
+          test -f scripts/prepare-web.js
 
       - name: Preparar arquivos web
         run: npm run prepare:web
@@ -47,39 +56,29 @@ jobs:
       - name: Validar código
         run: npm run check
 
-      - name: Criar projeto Android limpo
+      - name: Criar projeto Android
         run: npx cap add android
 
-      - name: Preparar e gerar recursos Android
-        run: |
-          mkdir -p assets
-          cp resources/icon.png assets/icon.png
-          cp resources/icon-only.png assets/icon-only.png
-          cp resources/splash.png assets/splash.png
-          npx @capacitor/assets generate --android
+      - name: Gerar recursos Android
+        run: npx @capacitor/assets generate --android
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
-      - name: Definir nome e versão
+      - name: Configurar nome do aplicativo
         run: |
           python - <<'PY'
           from pathlib import Path
           import re
 
-          p=Path('android/app/src/main/res/values/strings.xml')
+          p = Path('android/app/src/main/res/values/strings.xml')
           if p.exists():
-              s=p.read_text()
-              if re.search(r'<string name="app_name">.*?</string>',s):
-                  s=re.sub(r'<string name="app_name">.*?</string>','<string name="app_name">ByteOficina 4.0</string>',s)
-              else:
-                  s=s.replace('</resources>','    <string name="app_name">ByteOficina 4.0</string>\n</resources>')
-              p.write_text(s)
-
-          p=Path('android/app/build.gradle')
-          if p.exists():
-              s=p.read_text()
-              s=s.replace('versionCode 1','versionCode 4').replace('versionName "1.0"','versionName "4.0.0"')
+              s = p.read_text()
+              s = re.sub(
+                  r'<string name="app_name">.*?</string>',
+                  '<string name="app_name">ByteOficina 4.0</string>',
+                  s
+              )
               p.write_text(s)
           PY
 
@@ -89,7 +88,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
 
-      - name: Preparar APK
+      - name: Verificar APK
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk ByteOficina-4.0.apk
