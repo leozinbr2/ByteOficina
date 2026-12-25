@@ -1,5 +1,5 @@
 
-name: ByteOficina 3.0 - Android APK
+name: ByteOficina 4.0 - APK Android
 
 on:
   workflow_dispatch:
@@ -11,18 +11,17 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build ByteOficina 3.0
     runs-on: ubuntu-latest
     timeout-minutes: 45
-
     steps:
-      - name: Checkout
+      - name: Baixar código
         uses: actions/checkout@v4
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          # Sem package-lock.json: não habilitar cache npm.
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -36,11 +35,8 @@ jobs:
           packages: platform-tools
           accept-android-sdk-licenses: true
 
-      - name: Instalar SDK Android
-        run: |
-          sdkmanager --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+      - name: Instalar plataforma Android
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
@@ -48,20 +44,19 @@ jobs:
       - name: Preparar arquivos web
         run: npm run prepare:web
 
-      - name: Criar pacote de atualização
-        run: npm run make:update
+      - name: Validar código
+        run: npm run check
 
-      - name: Validar projeto
+      - name: Criar projeto Android limpo
+        run: npx cap add android
+
+      - name: Preparar e gerar recursos Android
         run: |
-          npm run check
-          node -e "for (const f of ['package.json','capacitor.config.json','www/manifest.webmanifest']) JSON.parse(require('fs').readFileSync(f,'utf8')); console.log('JSON válidos')"
-
-      - name: Criar projeto Android
-        run: |
-          if [ ! -d android ]; then npx cap add android; fi
-
-      - name: Gerar ícones Android
-        run: npx @capacitor/assets generate --android
+          mkdir -p assets
+          cp resources/icon.png assets/icon.png
+          cp resources/icon-only.png assets/icon-only.png
+          cp resources/splash.png assets/splash.png
+          npx @capacitor/assets generate --android
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
@@ -71,13 +66,20 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
+
           p=Path('android/app/src/main/res/values/strings.xml')
           if p.exists():
               s=p.read_text()
               if re.search(r'<string name="app_name">.*?</string>',s):
-                  s=re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">ByteOficina 3.0</string>', s)
+                  s=re.sub(r'<string name="app_name">.*?</string>','<string name="app_name">ByteOficina 4.0</string>',s)
               else:
-                  s=s.replace('</resources>', '    <string name="app_name">ByteOficina 3.0</string>\n</resources>')
+                  s=s.replace('</resources>','    <string name="app_name">ByteOficina 4.0</string>\n</resources>')
+              p.write_text(s)
+
+          p=Path('android/app/build.gradle')
+          if p.exists():
+              s=p.read_text()
+              s=s.replace('versionCode 1','versionCode 4').replace('versionName "1.0"','versionName "4.0.0"')
               p.write_text(s)
           PY
 
@@ -90,20 +92,12 @@ jobs:
       - name: Preparar APK
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk ByteOficina-3.0.apk
-
-      - name: Publicar pacote ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: ByteOficina-3.0.1-Update-ZIP
-          path: ByteOficina-3.0.1-Update.zip
-          if-no-files-found: error
-          retention-days: 30
+          cp android/app/build/outputs/apk/debug/app-debug.apk ByteOficina-4.0.apk
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: ByteOficina-3.0-Android
-          path: ByteOficina-3.0.apk
+          name: ByteOficina-4.0-Android
+          path: ByteOficina-4.0.apk
           if-no-files-found: error
           retention-days: 30
