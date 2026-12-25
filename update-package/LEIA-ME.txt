@@ -1,0 +1,15 @@
+PACOTE DE ATUALIZAÇÃO BYTEOFICINA 2.0
+
+Este ZIP é um MODELO para atualizações de conteúdo do aplicativo.
+
+Para montar uma atualização:
+1. Edite os arquivos www/app.js e/ou www/styles.css.
+2. Coloque os arquivos atualizados dentro da pasta www/ deste pacote.
+3. Atualize a versão em byteoficina-update.json (ex.: 2.0.1, 2.0.2).
+4. Mantenha a lista "files" alinhada com os arquivos incluídos.
+5. Compacte byteoficina-update.json e a pasta www na raiz do ZIP.
+6. No ByteOficina 2.0, abra Configurações > Atualização do aplicativo > Escolher ZIP.
+
+Limites: atualizações ZIP modificam apenas app.js, styles.css, index.html e manifest.webmanifest.
+Elas não substituem o APK, não alteram código Android nativo e não devem incluir executáveis.
+Faça backup dos dados antes de atualizações importantes.

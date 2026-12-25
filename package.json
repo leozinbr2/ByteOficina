@@ -1,18 +1,20 @@
 {
-  "name": "byteoficina-gestao",
-  "version": "1.0.0",
+  "name": "byteoficina",
+  "version": "2.0.0",
   "private": true,
-  "description": "ByteOficina - Gestão de assistência técnica para computadores e notebooks",
+  "description": "ByteOficina 2.0 - Gestão de assistência técnica",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
     "check": "node --check www/app.js && node --check www/sw.js",
-    "validate": "npm run check"
+    "validate": "npm run check",
+    "prepare:web": "node -e \"require('fs').mkdirSync('www/vendor',{recursive:true});require('fs').copyFileSync('node_modules/jszip/dist/jszip.min.js','www/vendor/jszip.min.js')\""
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
