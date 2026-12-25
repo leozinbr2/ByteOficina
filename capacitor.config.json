@@ -1,5 +1,6 @@
 {
   "appId": "app.byteoficina.gestao",
-  "appName": "ByteOficina 3.0",
-  "webDir": "www"
+  "appName": "ByteOficina 4.0",
+  "webDir": "www",
+  "bundledWebRuntime": false
 }

@@ -1,21 +1,16 @@
 {
   "name": "byteoficina",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
-  "description": "ByteOficina 3.0 - Gestão de assistência técnica",
+  "description": "ByteOficina 4.0 - Gestão de assistência técnica",
   "scripts": {
-    "android:add": "cap add android",
-    "android:sync": "cap sync android",
-    "android:open": "cap open android",
-    "check": "node --check www/app.js && node --check www/sw.js && node --check www/3d-viewer.js",
-    "validate": "npm run check",
-    "prepare:web": "node -e \"const fs=require('fs');fs.mkdirSync('www/vendor',{recursive:true});fs.copyFileSync('node_modules/jszip/dist/jszip.min.js','www/vendor/jszip.min.js');fs.copyFileSync('node_modules/three/build/three.module.js','www/vendor/three.module.js')\"",
-    "make:update": "node scripts/create-update-package.js"
+    "prepare:web": "node scripts/prepare-web.js",
+    "check": "node --check www/app.js && node --check www/3d-viewer.js && node --check www/sw.js && node --check scripts/prepare-web.js && node scripts/verify-project.js",
+    "validate": "npm run check"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
-    "jszip": "^3.10.1",
     "three": "^0.172.0"
   },
   "devDependencies": {
@@ -24,5 +19,6 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "type": "module"
 }

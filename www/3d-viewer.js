@@ -1,78 +1,191 @@
 import * as THREE from './vendor/three.module.js';
 
-const catalog = {
-  computer: [
-    ['Gabinete', 'case'], ['Placa-mãe', 'board'], ['Processador', 'cpu'],
-    ['Memória RAM', 'ram'], ['Placa de vídeo', 'gpu'], ['Fonte', 'psu'],
-    ['SSD', 'ssd'], ['Cooler do processador', 'cooler'], ['Ventoinhas', 'fans']
-  ],
-  notebook: [
-    ['Carcaça', 'case'], ['Tela', 'screen'], ['Placa-mãe', 'board'],
-    ['Processador', 'cpu'], ['Memória RAM', 'ram'], ['Bateria', 'battery'],
-    ['SSD', 'ssd'], ['Cooler', 'cooler'], ['Teclado', 'keyboard']
-  ]
+const palettes = {
+  case: 0x26384d, board: 0x16734f, cpu: 0x303946, ram: 0xc7a34b,
+  gpu: 0x176fbd, psu: 0x65758b, ssd: 0xb6c4d4, fan: 0x39485a,
+  screen: 0x0d2540, battery: 0x34475d, keyboard: 0x23354b
 };
-let scene, camera, renderer, root, raycaster, pointer, frame, selected = new Set(), device = 'computer', host;
-let parts = [];
-const mat = (color, metalness=.25, roughness=.48) => new THREE.MeshStandardMaterial({color, metalness, roughness});
-const materials = {
-  dark: mat('#172235', .72, .32), edge: mat('#52677f', .7, .3), board: mat('#126044', .25, .65),
-  chip: mat('#252b35', .8, .28), gold: mat('#c69a42', .72, .28), blue: mat('#176db0', .55, .32),
-  fan: mat('#303c4d', .65, .3), silver: mat('#aab7c8', .8, .26), battery: mat('#28384b', .25, .5),
-  screen: new THREE.MeshStandardMaterial({color:'#0d2038',metalness:.25,roughness:.2,emissive:'#071a30',emissiveIntensity:.45})
-};
-function mesh(geometry, material, name, pos, size){
-  const m = new THREE.Mesh(geometry, material); m.name=name; m.position.set(...pos); if(size)m.scale.set(...size);
-  m.castShadow=true; m.receiveShadow=true; root.add(m); if(name!=='Gabinete'&&name!=='Carcaça')parts.push(m); return m;
+let activeCleanup = null;
+
+function makePart(group, name, geometry, material, position, parts) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.position.set(...position);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  parts.push(mesh);
+  return mesh;
 }
-function box(name,pos,size,material=materials.dark){return mesh(new THREE.BoxGeometry(...size),material,name,pos)}
-function cylinder(name,pos,r,h,material=materials.fan,segments=32,rotation=[0,0,0]){const m=mesh(new THREE.CylinderGeometry(r,r,h,segments),material,name,pos);m.rotation.set(...rotation);return m}
-function buildDesktop(){
-  box('Gabinete',[0,0,0],[4.4,2.9,2.4],materials.dark);
-  box('Chassi interno',[0,0,.9],[3.95,2.48,.12],materials.edge);
-  box('Placa-mãe',[-.25,.05,1.02],[2.25,1.72,.13],materials.board);
-  box('Processador',[-.35,.38,1.13],[.62,.62,.18],materials.chip);
-  box('Dissipador',[-.35,.78,1.22],[.9,.25,.22],materials.silver);
-  for(let i=0;i<2;i++){box('Memória RAM',[.42,.48+i*.28,1.17],[.16,.78,.12],materials.gold)}
-  box('Placa de vídeo',[.1,-.72,1.15],[2.2,.48,.24],materials.blue);
-  for(let i=0;i<2;i++){cylinder('Ventoinhas',[.0+i*.8,-.72,1.29],.19,.06,materials.fan,32,[Math.PI/2,0,0])}
-  box('Fonte',[1.42,-.88,.48],[1.1,.72,.65],materials.edge);
-  box('SSD / HD',[-1.42,-.92,1.08],[.78,.34,.12],materials.silver);
-  for(let i=0;i<3;i++){cylinder('Cooler do processador',[-1.55+i*1.5,1.0,.2],.48,.16,materials.fan,40,[Math.PI/2,0,0]);cylinder('Ventoinhas',[-1.55+i*1.5,1.0,.29],.12,.18,materials.edge,24,[Math.PI/2,0,0])}
+function box(group, name, size, position, color, parts) {
+  return makePart(group, name, new THREE.BoxGeometry(...size),
+    new THREE.MeshStandardMaterial({ color, metalness: .25, roughness: .55 }), position, parts);
 }
-function buildNotebook(){
-  box('Carcaça',[0,-.2,0],[4.2,.24,2.7],materials.silver);
-  box('Teclado',[0,-.045,-.2],[3.45,.07,1.45],materials.dark);
-  for(let r=0;r<4;r++)for(let c=0;c<12;c++)box('Teclado',[ -1.48+c*.27,.02,.45-r*.25],[.19,.035,.14],materials.edge);
-  box('Tela',[0,1.18,-1.22],[4.15,2.45,.16],materials.edge);
-  box('Tela',[0,1.18,-1.12],[3.92,2.22,.035],materials.screen);
-  box('Placa-mãe',[-.55,.12,-.05],[1.65,.12,1.22],materials.board);
-  box('Processador',[-.55,.24,-.18],[.48,.12,.48],materials.chip);
-  box('Memória RAM',[.35,.2,-.22],[.18,.09,.82],materials.gold);
-  box('Bateria',[.2,.08,.86],[2.9,.16,.42],materials.battery);
-  box('SSD',[-1.35,.16,-.65],[.78,.12,.3],materials.silver);
-  cylinder('Cooler',[1.22,.18,-.58],.42,.15,materials.fan,40);
-  cylinder('Cooler',[1.22,.28,-.58],.13,.08,materials.edge,24);
+function buildModel(kind, root, parts) {
+  if (kind === 'desktop') {
+    box(root, 'Gabinete', [4.5, 2.8, 2.3], [0, 0, 0], palettes.case, parts);
+    box(root, 'Placa-mãe', [2.7, .12, 1.8], [-.25, .65, .35], palettes.board, parts);
+    box(root, 'Processador', [.62, .22, .62], [-.35, .84, .35], palettes.cpu, parts);
+    box(root, 'Memória RAM', [.18, .72, .15], [.55, .88, .25], palettes.ram, parts);
+    box(root, 'Memória RAM', [.18, .72, .15], [.82, .88, .25], palettes.ram, parts);
+    box(root, 'Placa de vídeo', [2, .35, .6], [.15, .35, -.45], palettes.gpu, parts);
+    box(root, 'Fonte', [1.15, .65, .8], [1.35, -.85, .55], palettes.psu, parts);
+    box(root, 'SSD / HD', [.85, .16, .55], [-1.4, -.82, .5], palettes.ssd, parts);
+    for (let i = 0; i < 3; i++) {
+      const fan = makePart(root, 'Ventoinhas', new THREE.CylinderGeometry(.42, .42, .12, 24),
+        new THREE.MeshStandardMaterial({ color: palettes.fan }), [-1.5 + i * 1.45, -.95, -.72], parts);
+      fan.rotation.x = Math.PI / 2;
+    }
+    const cooler = makePart(root, 'Cooler do processador', new THREE.CylinderGeometry(.38, .38, .2, 24),
+      new THREE.MeshStandardMaterial({ color: palettes.fan }), [-.35, 1.08, .35], parts);
+    cooler.rotation.x = Math.PI / 2;
+  } else {
+    box(root, 'Carcaça', [4.2, .22, 2.7], [0, 0, 0], palettes.case, parts);
+    box(root, 'Teclado', [3.45, .08, 1.2], [0, .16, .45], palettes.keyboard, parts);
+    box(root, 'Tela', [4.1, 2.4, .14], [0, 1.3, -1.25], palettes.case, parts);
+    box(root, 'Tela', [3.85, 2.15, .04], [0, 1.3, -1.15], palettes.screen, parts);
+    box(root, 'Placa-mãe', [1.8, .12, 1.25], [-.55, .18, -.05], palettes.board, parts);
+    box(root, 'Processador', [.5, .14, .5], [-.55, .3, -.1], palettes.cpu, parts);
+    box(root, 'Memória RAM', [.18, .1, .8], [.42, .25, -.15], palettes.ram, parts);
+    box(root, 'Bateria', [2.8, .18, .45], [.2, .13, .9], palettes.battery, parts);
+    box(root, 'SSD', [.8, .12, .35], [-1.35, .22, -.62], palettes.ssd, parts);
+    makePart(root, 'Cooler', new THREE.CylinderGeometry(.42, .42, .14, 24),
+      new THREE.MeshStandardMaterial({ color: palettes.fan }), [1.2, .2, -.55], parts);
+  }
 }
-function render(){if(!renderer||!host)return;renderer.setSize(host.clientWidth,host.clientHeight,false);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.render(scene,camera)}
-function animate(){frame=requestAnimationFrame(animate);if(root&&!dragging)root.rotation.y+=.0018;renderer.render(scene,camera)}
-let dragging=false,lastX=0,lastY=0;
-function selectPart(name){if(!name)return;window.ByteOficinaPartToggle?.(name);}
-function build(){
-  if(frame)cancelAnimationFrame(frame);if(renderer){renderer.dispose();host.innerHTML=''}
-  host=document.querySelector('#modelStage');if(!host)return;
-  scene=new THREE.Scene();scene.background=new THREE.Color('#0b1728');scene.fog=new THREE.Fog('#0b1728',10,22);
-  camera=new THREE.PerspectiveCamera(38,host.clientWidth/Math.max(1,host.clientHeight),.1,100);camera.position.set(6,5,7);camera.lookAt(0,0,0);
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
-  scene.add(new THREE.HemisphereLight('#c8e5ff','#152033',2));const key=new THREE.DirectionalLight('#ffffff',3.2);key.position.set(5,8,6);key.castShadow=true;scene.add(key);const rim=new THREE.PointLight('#168bff',45);rim.position.set(-5,2,-4);scene.add(rim);
-  root=new THREE.Group();scene.add(root);parts=[];device==='computer'?buildDesktop():buildNotebook();
-  const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:'#102039',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.65;floor.receiveShadow=true;scene.add(floor);
-  raycaster=new THREE.Raycaster();pointer=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-  renderer.domElement.addEventListener('pointermove',e=>{if(dragging){root.rotation.y+=(e.clientX-lastX)*.009;root.rotation.x+=(e.clientY-lastY)*.004;root.rotation.x=Math.max(-.35,Math.min(.45,root.rotation.x));lastX=e.clientX;lastY=e.clientY}});
-  renderer.domElement.addEventListener('pointerup',e=>{dragging=false;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(parts,false)[0];if(hit)selectPart(hit.object.name)});
-  window.addEventListener('resize',render);render();animate();syncSelection();
+
+function disposeObject(object) {
+  object.traverse(child => {
+    child.geometry?.dispose?.();
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    materials.filter(Boolean).forEach(material => material.dispose?.());
+  });
 }
-function syncSelection(){parts.forEach(p=>{const on=selected.has(p.name);if(p.material?.emissive){p.material.emissive.set(on?'#087bd4':'#000000');p.material.emissiveIntensity=on ? .45 : 0}})}
-window.ByteOficina3D={setDevice(value){device=value;build()},setSelected(values){selected=new Set(values||[]);syncSelection()},refresh:build};
-window.addEventListener('byteoficina:3d-ready',()=>build());
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+
+export function startViewer(host, kind, selected, onSelection) {
+  if (!host) return () => {};
+  stopViewer();
+  let renderer, observer, raf = 0, disposed = false;
+  const listeners = [];
+  const listen = (target, type, handler, options) => {
+    target.addEventListener(type, handler, options);
+    listeners.push(() => target.removeEventListener(type, handler, options));
+  };
+  try {
+    host.innerHTML = '';
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0b1728');
+    const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+    camera.position.set(6, 5, 7);
+    camera.lookAt(0, 0, 0);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = false;
+    host.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xc8e5ff, 0x172337, 2));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(5, 8, 6);
+    scene.add(key);
+    const rim = new THREE.PointLight(0x168bff, 20);
+    rim.position.set(-5, 2, -4);
+    scene.add(rim);
+    const root = new THREE.Group();
+    scene.add(root);
+    const parts = [];
+    buildModel(kind, root, parts);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 40),
+      new THREE.MeshStandardMaterial({ color: 0x102039, roughness: .9 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.65;
+    scene.add(floor);
+
+    let down = false, moved = false, lastX = 0, lastY = 0, startX = 0, startY = 0;
+    const paint = () => parts.forEach(part => {
+      if (!part.material.emissive) part.material.emissive = new THREE.Color(0x000000);
+      part.material.emissive.setHex(selected.has(part.name) ? 0x087bd4 : 0x000000);
+      part.material.emissiveIntensity = selected.has(part.name) ? .55 : 0;
+    });
+    const resize = () => {
+      if (disposed) return;
+      const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    };
+    observer = new ResizeObserver(resize);
+    observer.observe(host);
+    resize();
+    const pointerDown = event => {
+      down = true; moved = false;
+      lastX = startX = event.clientX;
+      lastY = startY = event.clientY;
+      renderer.domElement.setPointerCapture?.(event.pointerId);
+    };
+    const pointerMove = event => {
+      if (!down) return;
+      const dx = event.clientX - lastX, dy = event.clientY - lastY;
+      if (Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY) > 5) moved = true;
+      root.rotation.y += dx * .009;
+      root.rotation.x = Math.max(-.4, Math.min(.4, root.rotation.x + dy * .005));
+      lastX = event.clientX; lastY = event.clientY;
+    };
+    const pointerUp = event => {
+      if (!down) return;
+      down = false;
+      if (moved) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const point = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1);
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(point, camera);
+      const hit = raycaster.intersectObjects(parts, false)[0];
+      if (hit) {
+        const name = hit.object.name;
+        selected.has(name) ? selected.delete(name) : selected.add(name);
+        paint();
+        onSelection?.();
+      }
+    };
+    const pointerCancel = () => { down = false; };
+    const sync = () => paint();
+    listen(renderer.domElement, 'pointerdown', pointerDown);
+    listen(renderer.domElement, 'pointermove', pointerMove);
+    listen(renderer.domElement, 'pointerup', pointerUp);
+    listen(renderer.domElement, 'pointercancel', pointerCancel);
+    listen(window, 'byteoficina:parts-selection', sync);
+    paint();
+    const tick = () => {
+      if (disposed) return;
+      raf = requestAnimationFrame(tick);
+      if (!down) root.rotation.y += .0008;
+      renderer.render(scene, camera);
+    };
+    tick();
+
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+      listeners.splice(0).forEach(remove => remove());
+      disposeObject(scene);
+      renderer?.dispose();
+      renderer?.forceContextLoss?.();
+      if (renderer?.domElement?.parentNode === host) host.removeChild(renderer.domElement);
+      if (activeCleanup === cleanup) activeCleanup = null;
+    };
+    activeCleanup = cleanup;
+    return cleanup;
+  } catch (error) {
+    console.error('Falha no visualizador 3D', error);
+    observer?.disconnect();
+    listeners.splice(0).forEach(remove => remove());
+    renderer?.dispose?.();
+    host.innerHTML = '<div class="model-error"><b>Não foi possível abrir o modelo 3D neste aparelho.</b><span>Confira se o aparelho permite aceleração gráfica/WebGL. Você ainda pode selecionar os componentes pela lista ao lado.</span></div>';
+    return () => {};
+  }
+}
+
+export function stopViewer() {
+  activeCleanup?.();
+}
