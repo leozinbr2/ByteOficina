@@ -1,6 +1,6 @@
 {
-  "name": "ByteOficina 2.0 - Gestão de Assistência",
-  "short_name": "ByteOficina 2.0",
+  "name": "ByteOficina 2.1 - Gestão de Assistência",
+  "short_name": "ByteOficina 2.1",
   "description": "Gestão de serviços para manutenção de computadores e notebooks.",
   "start_url": "./",
   "display": "standalone",

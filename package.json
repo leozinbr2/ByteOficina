@@ -1,20 +1,22 @@
 {
   "name": "byteoficina",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "ByteOficina 2.0 - Gestão de assistência técnica",
+  "description": "ByteOficina 2.1 - Gest\u00e3o de assist\u00eancia t\u00e9cnica",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
-    "check": "node --check www/app.js && node --check www/sw.js",
+    "check": "node --check www/app.js && node --check www/sw.js && node --check www/3d-viewer.js",
     "validate": "npm run check",
-    "prepare:web": "node -e \"require('fs').mkdirSync('www/vendor',{recursive:true});require('fs').copyFileSync('node_modules/jszip/dist/jszip.min.js','www/vendor/jszip.min.js')\""
+    "prepare:web": "node -e \"const fs=require('fs');fs.mkdirSync('www/vendor',{recursive:true});fs.copyFileSync('node_modules/jszip/dist/jszip.min.js','www/vendor/jszip.min.js');fs.copyFileSync('node_modules/three/build/three.module.js','www/vendor/three.module.js')\"",
+    "make:update": "node scripts/create-update-package.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
-    "jszip": "^3.10.1"
+    "jszip": "^3.10.1",
+    "three": "^0.172.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",

@@ -1,25 +1,20 @@
-# ByteOficina 2.0
+# ByteOficina 2.1
 
 Aplicativo de gestão de assistência técnica para computadores e notebooks.
 
 ## Recursos
-- Ordens de serviço, clientes e perfis locais.
-- Seleção técnica interativa de componentes de computador e notebook.
-- Exportação e restauração de backup JSON.
-- Relatório imprimível por ordem de serviço, com desenho técnico de referência, peças, serviços e valores.
-- Atualização de recursos do aplicativo por pacote ZIP importado no próprio app.
-- APK gerado com o nome `ByteOficina-2.0.apk` e artefato `ByteOficina-2.0-Android`.
+- Painel, clientes e ordens de serviço com armazenamento local.
+- Backup e restauração JSON.
+- Visualizador 3D interativo com seleção de componentes para desktop e notebook (Three.js).
+- Geração de relatório técnico e orçamento para impressão.
+- Pipeline GitHub Actions para compilar APK Android.
 
-## Atualizações pelo aplicativo
-O ZIP deve conter `byteoficina-update.json` na raiz e os arquivos listados em `files`, dentro de `www/`.
-A versão deve ser maior que a versão instalada. Somente `app.js`, `styles.css`, `index.html` e `manifest.webmanifest` são aceitos.
-As atualizações por ZIP são para recursos web. Mudanças nativas Android ainda exigem instalação de APK pelo Android, com confirmação do usuário.
+## Compilar APK
+O workflow `.github/workflows/android-apk.yml` compila o APK e publica o artefato `ByteOficina-2.1-Android`. O arquivo gerado chama-se `ByteOficina-2.1.apk`.
 
-## Desenvolvimento
-```bash
-npm install
-npm run prepare:web
-npm run check
-npx cap add android
-npx cap sync android
-```
+## Atualização de conteúdo
+Pacotes ZIP de atualização usam `byteoficina-update.json` na raiz e os caminhos `www/...` exatamente como declarados no manifesto. Eles atualizam somente recursos web; alterações Android nativas exigem novo APK.
+
+Os dados de clientes e ordens permanecem no armazenamento local do aplicativo. Exporte um backup antes de atualizações importantes.
+
+O mesmo workflow também publica o artefato `ByteOficina-2.1.1-Update-ZIP`, um ZIP com manifesto na raiz para importar dentro do app depois que a versão 2.1.0 estiver instalada.

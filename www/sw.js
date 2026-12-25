@@ -1,5 +1,5 @@
-const CACHE_NAME = 'byteoficina-v2.0.0';
-const APP_FILES = ['./', './index.html', './styles.css', './app.js', './vendor/jszip.min.js', './manifest.webmanifest', './icon-1024.png'];
+const CACHE_NAME = 'byteoficina-v2.1.0';
+const APP_FILES = ['./', './index.html', './styles.css', './app.js', './vendor/jszip.min.js', './vendor/three.module.js', './3d-viewer.js', './manifest.webmanifest', './icon-1024.png'];
 const UPDATE_DB = 'byteoficina-update-store';
 
 function readUpdatedAsset(name) {
@@ -40,10 +40,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   const path = url.pathname.split('/').pop();
-  const updatable = ['app.js', 'styles.css', 'index.html', 'manifest.webmanifest'];
+  const assetKey = url.pathname.endsWith('/vendor/three.module.js') ? 'vendor/three.module.js' : path;
+  const updatable = ['app.js', 'styles.css', 'index.html', 'manifest.webmanifest', '3d-viewer.js', 'three.module.js'];
   event.respondWith((async () => {
     if (updatable.includes(path)) {
-      const updated = await readUpdatedAsset(path);
+      const updated = await readUpdatedAsset(assetKey);
       if (updated) return new Response(updated, { headers: { 'Content-Type': updated.type || 'application/octet-stream', 'Cache-Control': 'no-store' } });
     }
     const cache = await caches.open(CACHE_NAME);
