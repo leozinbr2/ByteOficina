@@ -1,8 +1,8 @@
 {
   "name": "byteoficina",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "ByteOficina 2.1 - Gest\u00e3o de assist\u00eancia t\u00e9cnica",
+  "description": "ByteOficina 3.0 - Gestão de assistência técnica",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",

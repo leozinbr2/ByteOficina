@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const JSZip = require('jszip');
 
 (async () => {
-  const version = '2.1.1';
+  const version = '3.0.1';
   const files = [
     'www/app.js',
     'www/styles.css',
